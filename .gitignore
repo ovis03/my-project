@@ -1,0 +1,28 @@
+# Mac
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# 環境変数・秘密情報
+.env
+.env.*
+*.pem
+*.key
+
+# キャッシュ・一時ファイル
+__pycache__/
+*.pyc
+*.pyo
+.cache/
+*.log
+*.tmp
+
+# IDEの設定
+.idea/
+.vscode/
+*.swp
+
+# 仮想環境
+venv/
+.venv/
+myfirst/
