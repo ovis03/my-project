@@ -111,10 +111,20 @@ def render_scene(i, scene, base, tmp, W, H):
     if is_image:
         inp = ["-loop", "1", "-t", str(start + dur + 1), "-i", str(src)]
 
-    norm = (f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
-            f"setsar=1,fps={FPS}")
     pad = f"tpad=stop_mode=clone:stop_duration={dur + 1}"
-    head = f"[0:v]trim=start={start},setpts=PTS-STARTPTS,{norm},{pad}"
+    head = f"[0:v]trim=start={start},setpts=PTS-STARTPTS"
+    if scene.get("crop"):  # 元画像の一部だけ使う [x, y, 幅, 高さ]（元のピクセル単位）
+        cx, cy, cw, ch = (int(v) for v in scene["crop"])
+        head += f",crop={cw}:{ch}:{cx}:{cy}"
+    if scene.get("fit") == "blur":  # 全体を見せて、余白はぼかした同じ絵で埋める
+        head += (f",split[ba][bb];"
+                 f"[ba]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
+                 f"boxblur=24:2,eq=brightness=-0.18[bg];"
+                 f"[bb]scale={W}:{H}:force_original_aspect_ratio=decrease[fg];"
+                 f"[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1,fps={FPS},{pad}")
+    else:                           # 画面いっぱいに切り抜く
+        head += (f",scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
+                 f"setsar=1,fps={FPS},{pad}")
 
     slow = scene.get("slowmo")
     if slow:
