@@ -1,0 +1,91 @@
+{
+  "title": "ボーマンダ vs トドロクツキ",
+  "output": "output/salamence_vs_roaring_moon.mp4",
+  "font": "",
+  "bgm": { "file": "assets/bgm.wav", "volume": 0.55, "fade_out": 1.0 },
+  "hp": {
+    "left":  { "name": "ボーマンダ",   "color": "#2f7de1" },
+    "right": { "name": "トドロクツキ", "color": "#d6303a" },
+    "start_scene": 2,
+    "end_scene": 4
+  },
+  "scenes": [
+    {
+      "name": "にらみ合い",
+      "clip": "clips/salamence/01.mp4",
+      "duration": 3,
+      "push_in": true,
+      "telops": [
+        { "text": "ボーマンダ vs トドロクツキ", "style": "title", "size": 96, "at": 0.2 },
+        { "text": "現在 vs 古代", "style": "sub", "color": "#ffd84a", "at": 0.6 }
+      ],
+      "sounds": [
+        { "file": "assets/se/thunder.wav", "at": 0.0 },
+        { "file": "assets/se/roar.wav", "at": 1.3 }
+      ],
+      "flashes": [ { "at": 0.0, "length": 0.35 } ]
+    },
+    {
+      "name": "ドラゴンダンス",
+      "clip": "clips/salamence/02.mp4",
+      "duration": 4,
+      "telops": [
+        { "text": "ドラゴンダンス", "style": "move", "color": "#ff5a5a", "at": 0.3, "until": 3.6 }
+      ],
+      "sounds": [
+        { "file": "assets/se/whoosh.wav", "at": 0.3 },
+        { "file": "assets/se/whoosh.wav", "at": 1.8, "volume": 0.7 }
+      ]
+    },
+    {
+      "name": "りゅうせいぐん",
+      "clip": "clips/salamence/03.mp4",
+      "duration": 4,
+      "telops": [
+        { "text": "りゅうせいぐん", "style": "move", "color": "#6fb6ff", "at": 0.3, "until": 3.6 }
+      ],
+      "sounds": [
+        { "file": "assets/se/roar.wav", "at": 0.2, "volume": 0.8 },
+        { "file": "assets/se/impact.wav", "at": 1.5 },
+        { "file": "assets/se/impact.wav", "at": 2.2, "volume": 0.8 }
+      ],
+      "shakes": [ { "at": 1.5, "length": 1.6, "strength": 28 } ],
+      "flashes": [ { "at": 1.5, "length": 0.2 } ],
+      "hp": [ { "side": "right", "at": 1.6, "to": 62 } ]
+    },
+    {
+      "name": "激突",
+      "clip": "clips/salamence/04.mp4",
+      "duration": 6,
+      "slowmo": { "at": 2.0, "length": 2.0, "speed": 0.3 },
+      "telops": [
+        { "text": "げきりん × アクロバット", "style": "move", "size": 96, "color": "#ffffff", "at": 0.3, "until": 5.6 }
+      ],
+      "sounds": [
+        { "file": "assets/se/whoosh.wav", "at": 1.2 },
+        { "file": "assets/se/impact.wav", "at": 2.0, "volume": 1.2 },
+        { "file": "assets/se/impact.wav", "at": 4.3 }
+      ],
+      "shakes": [
+        { "at": 2.0, "length": 0.9, "strength": 42 },
+        { "at": 4.3, "length": 0.6, "strength": 30 }
+      ],
+      "flashes": [ { "at": 2.0, "length": 0.4 } ],
+      "hp": [
+        { "side": "left",  "at": 2.2, "to": 35 },
+        { "side": "right", "at": 4.4, "to": 28 }
+      ]
+    },
+    {
+      "name": "決着の直前",
+      "clip": "clips/salamence/05.mp4",
+      "duration": 3,
+      "sounds": [ { "file": "assets/se/kiin.wav", "at": 0.3 } ],
+      "flashes": [ { "at": 0.3, "length": 0.5, "hold": true } ],
+      "telops": [
+        { "text": "勝つのは…？", "style": "ending", "color": "#ff3b3b", "at": 0.9 },
+        { "text": "コメントで教えて", "style": "small", "at": 1.3 }
+      ]
+    }
+  ]
+}
