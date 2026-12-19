@@ -289,6 +289,14 @@ def main():
                 f"shadowx={int(6 * k)}:shadowy={int(6 * k)}:shadowcolor=black@0.6:"
                 f"x=(w-text_w)/2:y={tp.get('y', style['y'])}:"
                 f"alpha='min(1,(t-{a})/0.15)':enable='between(t,{a},{e})'")
+        credit = cfg.get("credit")
+        if credit:  # 画面下に常に出す注意書き（例: ファンメイド・非公式・AI生成）
+            cf = tmp / "credit.txt"
+            cf.write_text(credit, encoding="utf-8")
+            vf.append(
+                f"drawtext=fontfile={esc_path(font)}:textfile={esc_path(cf)}:expansion=none:"
+                f"fontsize={fit_size(credit, int(34 * k), W)}:fontcolor=white@0.85:"
+                f"borderw={int(3 * k)}:bordercolor=black@0.8:x=(w-text_w)/2:y=h-text_h-{int(70 * k)}")
         vf.append("format=yuv420p")
         video_chain = "[0:v]" + ",".join(vf) + "[v]"
 

@@ -2,6 +2,7 @@
   "title": "ボーマンダ vs トドロクツキ",
   "output": "output/salamence_vs_roaring_moon.mp4",
   "font": "",
+  "credit": "ファンメイド・非公式・AI生成 / 収益化なし",
   "bgm": { "file": "assets/bgm.wav", "volume": 0.55, "fade_out": 1.0 },
   "hp": {
     "left":  { "name": "ボーマンダ",   "color": "#2f7de1" },
