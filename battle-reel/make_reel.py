@@ -99,6 +99,17 @@ def fit_size(text, size, W):
     return max(10, min(size, int(W * 0.90 / em)))
 
 
+def make_speedlines(path, W, H, phase):
+    """中心から放射状に伸びる白い集中線（透過PNG）を ffmpeg だけで描く"""
+    ang = "atan2(Y-H/2,X-W/2)"
+    rad = "hypot(X-W/2,Y-H/2)/hypot(W/2,H/2)"
+    alpha = (f"235*gt(sin({ang}*61+{phase})*sin({ang}*23+{phase * 3}),0.45)"
+             f"*clip(({rad}-0.42)/0.35,0,1)")
+    run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi",
+         "-i", f"color=black@0:s={W}x{H},format=rgba",
+         "-vf", f"geq=r=255:g=255:b=255:a='{alpha}'", "-frames:v", "1", str(path)])
+
+
 # ---------------------------------------------------------------- 場面ごとの書き出し
 
 def render_scene(i, scene, base, tmp, W, H):
@@ -140,11 +151,30 @@ def render_scene(i, scene, base, tmp, W, H):
         fc = f"{head}[c];[c]"
 
     tail = []
-    if scene.get("push_in"):
-        frames = int(dur * FPS)
-        z = float(scene.get("push_in_amount", 0.12))
-        tail.append(f"zoompan=z='1+{z}*on/{frames}':x='iw/2-(iw/zoom/2)':"
-                    f"y='ih/2-(ih/zoom/2)':d=1:s={W}x{H}:fps={FPS}")
+    cam = dict(scene.get("camera") or {})
+    if scene.get("push_in") and "zoom" not in cam:
+        cam["zoom"] = [1, 1 + float(scene.get("push_in_amount", 0.12))]
+    punches, bob = scene.get("punches", []), float(scene.get("bob", 0))
+    if cam or punches or bob:
+        # カメラワーク: ズーム・パン（x/y は 0=左/上 〜 1=右/下 の注目位置）・衝撃ズーム・揺らぎ
+        frames = max(1, int(dur * FPS))
+        z0, z1 = cam.get("zoom", [1, 1])
+        x0, x1 = cam.get("x", [0.5, 0.5])
+        y0, y1 = cam.get("y", [0.5, 0.5])
+        p = f"min(1,on/{frames})"
+        e = f"(3*{p}*{p}-2*{p}*{p}*{p})" if cam.get("ease", True) else p
+        tt = f"(on/{FPS})"
+        extra = "".join(
+            f"+{float(pu.get('amount', 0.08))}*between({tt},{pu['at']},{pu['at'] + pu.get('length', 0.3)})"
+            f"*(1-({tt}-{pu['at']})/{pu.get('length', 0.3)})" for pu in punches)
+        if bob:
+            extra += f"+{bob}*sin(2*PI*0.9*{tt})"
+        z = f"max(1,{z0}+({z1}-{z0})*{e}{extra})"
+        x = f"(iw-iw/zoom)*({x0}+({x1}-{x0})*{e})"
+        y = f"(ih-ih/zoom)*({y0}+({y1}-{y0})*{e})"
+        # 2倍に拡大してから動かすと、ズーム中のガタつきが減る
+        tail.append(f"scale={W * 2}:{H * 2}")
+        tail.append(f"zoompan=z='{z}':x='{x}':y='{y}':d=1:s={W}x{H}:fps={FPS}")
     tail.append(f"trim=0:{dur},setpts=PTS-STARTPTS,format=yuv420p[out]")
     fc += ",".join(tail)
 
@@ -256,7 +286,7 @@ def main():
 
         # ---- 映像エフェクト
         shake_x, shake_y, bright = [], [], []
-        telops = []
+        telops, speed = [], []
         for i, sc in enumerate(scenes):
             st = starts[i]
             for s in sc.get("shakes", []):
@@ -273,6 +303,9 @@ def main():
                     bright.append(f"between(t,{a},{a + L})*(1-(t-{a})/{L})")
             for tp in sc.get("telops", []):
                 telops.append((st, sc, tp))
+            for sl in sc.get("speedlines", []):
+                a = st + float(sl.get("at", 0))
+                speed.append(f"between(t,{a},{a + float(sl.get('length', 1.0))})")
 
         vf = []
         if shake_x:
@@ -283,6 +316,7 @@ def main():
         if bright:
             b = f"min(1,{'+'.join(bright)})"
             vf.append(f"eq=brightness='{b}':saturation='1-{b}':eval=frame")
+        pre, vf = vf, []
         vf += hp_filters(cfg, starts, total, W, H, font, k)
 
         for n, (st, sc, tp) in enumerate(telops):
@@ -308,11 +342,23 @@ def main():
                 f"fontsize={fit_size(credit, int(34 * k), W)}:fontcolor=white@0.85:"
                 f"borderw={int(3 * k)}:bordercolor=black@0.8:x=(w-text_w)/2:y=h-text_h-{int(70 * k)}")
         vf.append("format=yuv420p")
-        video_chain = "[0:v]" + ",".join(vf) + "[v]"
+        sl_inputs = []
+        if speed:  # 集中線（2パターンを2コマごとに切り替えてチラつかせる）
+            for n, ph in enumerate((0.0, 1.7)):
+                png = tmp / f"speed_{n}.png"
+                make_speedlines(png, W, H, ph)
+                sl_inputs += ["-loop", "1", "-i", str(png)]
+            en = "+".join(speed)
+            video_chain = (
+                f"[0:v]{','.join(pre) or 'null'}[pre];[1:v]format=rgba[s0];[2:v]format=rgba[s1];"
+                f"[pre][s0]overlay=enable='({en})*lt(mod(n,4),2)'[o1];"
+                f"[o1][s1]overlay=enable='({en})*gte(mod(n,4),2)'," + ",".join(vf) + "[v]")
+        else:
+            video_chain = "[0:v]" + ",".join(pre + vf) + "[v]"
 
         # ---- 音声
         a_inputs, a_labels, a_filters = [], [], []
-        idx = 1
+        idx = 1 + len(sl_inputs) // 4  # 集中線の入力数ぶんずらす
         bgm = cfg.get("bgm")
         if bgm and bgm.get("file"):
             p = resolve(base, bgm["file"], "BGM")
@@ -344,7 +390,7 @@ def main():
 
         print("仕上げ中（テロップ・エフェクト・音）…")
         run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
-             "-f", "concat", "-safe", "0", "-i", str(tmp / "list.txt"), *a_inputs,
+             "-f", "concat", "-safe", "0", "-i", str(tmp / "list.txt"), *sl_inputs, *a_inputs,
              "-filter_complex_script", str(script), "-map", "[v]", "-map", "[aout]",
              "-t", str(total), "-r", str(FPS),
              "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
